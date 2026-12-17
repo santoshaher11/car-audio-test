@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Car Browser Audio Channel Test</title>
+<meta name="claude:search" content="A diagnostic web page that tests how many discrete audio channels a browser can send to the speakers. It reports the Web Audio max channel count, sample rate and which surround codecs the browser can play, and plays a tone on each individual output channel so you can hear which physical speaker fires. Built to check whether a car head-unit browser can output true discrete 5.1/7.1 surround rather than only upmixed stereo.">
+<style>
+  :root{ color-scheme: dark; }
+  html,body{ margin:0; padding:0; background:#0b0d10; color:#e8ecf1;
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  .wrap{ max-width:900px; margin:0 auto; padding:18px 16px 60px; }
+  h1{ font-size:24px; margin:4px 0 14px; }
+  h2{ font-size:18px; margin:26px 0 10px; color:#9fb3c8; text-transform:uppercase; letter-spacing:.06em; }
+  .card{ background:#151a21; border:1px solid #243040; border-radius:14px; padding:16px; margin:12px 0; }
+  .big{ font-size:64px; font-weight:800; line-height:1; margin:6px 0; }
+  .big.good{ color:#54d98c; } .big.bad{ color:#ff6b6b; }
+  .sub{ color:#9fb3c8; font-size:15px; }
+  .row{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  button{ font-size:20px; padding:16px 20px; border-radius:12px; border:1px solid #2d6cdf;
+    background:#1d2d4d; color:#fff; min-width:120px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  button:active{ background:#2d6cdf; }
+  button.ghost{ background:#1a2029; border-color:#34435a; }
+  button[disabled]{ opacity:.35; border-color:#34435a; background:#1a2029; }
+  button.on{ background:#2d6cdf; box-shadow:0 0 0 3px rgba(45,108,223,.35); }
+  #now{ font-size:30px; font-weight:800; min-height:40px; margin:10px 0 2px; }
+  #nowsub{ color:#9fb3c8; font-size:17px; min-height:22px; }
+  table{ width:100%; border-collapse:collapse; font-size:16px; }
+  td{ padding:7px 6px; border-bottom:1px solid #222b37; }
+  td.k{ color:#9fb3c8; width:45%; } td.v{ font-weight:700; }
+  .yes{ color:#54d98c; font-weight:700; } .no{ color:#7c8aa0; }
+  .note{ font-size:14px; color:#7c8aa0; margin-top:10px; line-height:1.5; }
+  .start{ font-size:22px; padding:20px; width:100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Car Browser Audio Channel Test</h1>
+
+  <div class="card">
+    <button id="startBtn" class="start">Tap here to enable audio &amp; run the test</button>
+    <div class="note">Audio can only start after you tap. Do this with the engine on so the full speaker system is active.</div>
+  </div>
+
+  <h2>1. How many speakers can this browser address?</h2>
+  <div class="card">
+    <div id="maxCh" class="big sub">—</div>
+    <div class="sub">discrete output channels the browser reports (<b>maxChannelCount</b>)</div>
+    <div id="maxVerdict" class="note"></div>
+  </div>
+
+  <h2>2. Play each channel — hear which speaker fires</h2>
+  <div class="card">
+    <div id="now">Not playing</div>
+    <div id="nowsub"></div>
+    <div class="row">
+      <button id="prev" class="ghost" disabled>◀ Prev</button>
+      <button id="next" class="ghost" disabled>Next ▶</button>
+      <button id="cycle" class="ghost" disabled>Auto-cycle all</button>
+      <button id="stop" class="ghost" disabled>■ Stop</button>
+    </div>
+    <div id="chBtns" class="row"></div>
+    <div class="note">Each channel plays a different pitch on one output only. Note which physical speaker you hear for each — that tells us the real channel→speaker map. If a channel comes out of <i>all</i> speakers (or the front pair), the browser is only sending stereo and the car is upmixing.</div>
+  </div>
+
+  <h2>3. Technical readout</h2>
+  <div class="card">
+    <table id="info"><tbody>
+      <tr><td class="k">Web Audio max channels</td><td class="v" id="i_max">—</td></tr>
+      <tr><td class="k">Output sample rate</td><td class="v" id="i_sr">—</td></tr>
+      <tr><td class="k">AudioContext</td><td class="v" id="i_ctx">—</td></tr>
+      <tr><td class="k">Browser (user-agent)</td><td class="v" id="i_ua" style="font-weight:400;font-size:13px;">—</td></tr>
+    </tbody></table>
+  </div>
+
+  <h2>4. Surround codecs this browser can play</h2>
+  <div class="card">
+    <table id="codecs"><tbody></tbody></table>
+    <div class="note">“Probably/Maybe” means the browser claims it can decode that format. Dolby formats (ac-3, ec-3/E-AC-3, ac-4) are the ones that carry real 5.1/Atmos.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx=null, merger=null, maxCh=0, osc=null, gain=null, curr=-1, cycleTimer=null;
+  var startBtn=document.getElementById('startBtn');
+
+  var names=['Front Left','Front Right','Center','LFE / Subwoofer','Surround Left','Surround Right',
+             'Rear/Back Left','Rear/Back Right','Top/Height 1','Top/Height 2','Top/Height 3','Top/Height 4'];
+  // distinct, musical-ish frequencies per channel
+  var freqs=[294,370,440,70,523,622,740,831,988,1109,1245,1397];
+
+  function $(id){ return document.getElementById(id); }
+  function label(i){ return names[i] || ('Channel '+i); }
+
+  function setNow(i){
+    if(i<0){ $('now').textContent='Not playing'; $('nowsub').textContent=''; return; }
+    $('now').textContent='▶ Channel '+i+' — '+label(i);
+    $('nowsub').textContent='Pitch '+freqs[i % freqs.length]+' Hz · output channel '+i+' of '+(maxCh-1);
+    var b=document.querySelectorAll('#chBtns button');
+    for(var k=0;k<b.length;k++){ b[k].className = (k===i)?'on':''; }
+  }
+
+  function stopTone(){
+    if(cycleTimer){ clearInterval(cycleTimer); cycleTimer=null; $('cycle').textContent='Auto-cycle all'; }
+    if(osc){ try{ if(osc.stop) osc.stop(0); else if(osc.noteOff) osc.noteOff(0); }catch(e){} try{osc.disconnect();}catch(e){} osc=null; }
+    if(gain){ try{gain.disconnect();}catch(e){} gain=null; }
+    curr=-1; setNow(-1);
+    var b=document.querySelectorAll('#chBtns button'); for(var k=0;k<b.length;k++) b[k].className='';
+  }
+
+  function playCh(i){
+    if(!ctx) return;
+    stopToneKeepIndex();
+    curr=i;
+    try{
+      osc=ctx.createOscillator(); gain=ctx.createGain();
+      osc.type='sine'; osc.frequency.value=freqs[i % freqs.length];
+      gain.gain.value=0.22;
+      osc.connect(gain);
+      // route gain into ONLY input i of the merger -> output channel i
+      gain.connect(merger, 0, i);
+      if(osc.start) osc.start(0); else if(osc.noteOn) osc.noteOn(0);
+    }catch(e){
+      // fallback: connect straight to destination (no discrete routing)
+      try{ gain.connect(ctx.destination); }catch(e2){}
+    }
+    setNow(i);
+  }
+  function stopToneKeepIndex(){
+    if(osc){ try{ if(osc.stop) osc.stop(0); else if(osc.noteOff) osc.noteOff(0);}catch(e){} try{osc.disconnect();}catch(e){} osc=null; }
+    if(gain){ try{gain.disconnect();}catch(e){} gain=null; }
+  }
+
+  function buildChannelButtons(){
+    var host=$('chBtns'); host.innerHTML='';
+    for(var i=0;i<maxCh;i++){
+      (function(idx){
+        var btn=document.createElement('button');
+        btn.textContent=idx+': '+label(idx);
+        btn.onclick=function(){ playCh(idx); };
+        host.appendChild(btn);
+      })(i);
+    }
+    $('prev').disabled=$('next').disabled=$('cycle').disabled=$('stop').disabled = (maxCh<1);
+  }
+
+  function probeCodecs(){
+    var a=document.createElement('audio'); var v=document.createElement('video');
+    function can(el,t){ try{ var r=el.canPlayType(t); return r||'no'; }catch(e){ return 'err'; } }
+    var tests=[
+      ['AAC (stereo baseline)', a, 'audio/mp4; codecs="mp4a.40.2"'],
+      ['Opus', a, 'audio/webm; codecs="opus"'],
+      ['FLAC', a, 'audio/flac'],
+      ['WAV / PCM', a, 'audio/wav; codecs="1"'],
+      ['Dolby Digital AC-3 (5.1)', v, 'audio/mp4; codecs="ac-3"'],
+      ['Dolby Digital Plus E-AC-3 (5.1/Atmos)', v, 'audio/mp4; codecs="ec-3"'],
+      ['Dolby AC-4 (Atmos)', v, 'audio/mp4; codecs="ac-4"'],
+      ['MP4 video container', v, 'video/mp4; codecs="avc1.42E01E"']
+    ];
+    var tb=document.querySelector('#codecs tbody'); tb.innerHTML='';
+    for(var i=0;i<tests.length;i++){
+      var res=can(tests[i][1],tests[i][2]);
+      var ok=(res==='probably'||res==='maybe');
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td class="k">'+tests[i][0]+'</td><td class="v '+(ok?'yes':'no')+'">'+(res==='' ? 'no' : res)+'</td>';
+      tb.appendChild(tr);
+    }
+  }
+
+  function run(){
+    try{ ctx=new AC(); }catch(e){ $('maxCh').textContent='No Web Audio'; $('maxCh').className='big bad'; return; }
+    if(ctx.resume){ try{ctx.resume();}catch(e){} }
+    maxCh = ctx.destination.maxChannelCount || 2;
+    try{ ctx.destination.channelCountMode='explicit'; }catch(e){}
+    try{ ctx.destination.channelInterpretation='discrete'; }catch(e){}
+    try{ ctx.destination.channelCount = maxCh; }catch(e){}
+    try{ merger=ctx.createChannelMerger(maxCh); merger.connect(ctx.destination); }
+    catch(e){ merger=ctx.createChannelMerger(2); merger.connect(ctx.destination); maxCh=Math.min(maxCh,2); }
+
+    var good = maxCh>2;
+    $('maxCh').textContent = maxCh;
+    $('maxCh').className = 'big ' + (good?'good':'bad');
+    $('maxVerdict').innerHTML = good
+      ? '<b style="color:#54d98c">Promising.</b> The browser can address more than 2 channels — discrete surround may be possible. Use section 2 to confirm each channel maps to a real speaker.'
+      : '<b style="color:#ff6b6b">Only stereo.</b> The browser outputs 2 channels; any surround you hear is the car upmixing. True discrete 5.1/7.1 from the web is not available this way.';
+
+    $('i_max').textContent=maxCh;
+    $('i_sr').textContent=(ctx.sampleRate||'?')+' Hz';
+    $('i_ctx').textContent=(window.AudioContext?'AudioContext':'webkitAudioContext');
+    $('i_ua').textContent=navigator.userAgent||'?';
+
+    buildChannelButtons();
+    probeCodecs();
+    startBtn.textContent='✓ Running — scroll down';
+  }
+
+  startBtn.onclick=run;
+  $('stop').onclick=stopTone;
+  $('prev').onclick=function(){ var i=(curr<=0?0:curr-1); playCh(i); };
+  $('next').onclick=function(){ var i=(curr+1); if(i>=maxCh) i=0; playCh(i); };
+  $('cycle').onclick=function(){
+    if(cycleTimer){ clearInterval(cycleTimer); cycleTimer=null; $('cycle').textContent='Auto-cycle all'; return; }
+    $('cycle').textContent='Stop cycle';
+    var i=0; playCh(0);
+    cycleTimer=setInterval(function(){ i++; if(i>=maxCh) i=0; playCh(i); }, 2500);
+  };
+})();
+</script>
+</body>
+</html>

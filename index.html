@@ -107,6 +107,12 @@
       <div class="sst" id="st_aac">Tap play ▶</div>
     </div>
 
+    <div class="samp">
+      <div class="samphd">AAC 7.1 <span class="tag">8-channel · Atmos bed layout</span></div>
+      <audio id="a_aac71" controls preload="none" src="sample_aac_71.m4a"></audio>
+      <div class="sst" id="st_aac71">Tap play ▶ — adds side-surround L/R (8 channels)</div>
+    </div>
+
     <div class="note">These are genuine 5.1 streams. True object-based Atmos (discrete height channels) can’t be authored outside Dolby’s own studio tools, so the meaningful test here is whether the car <i>decodes Dolby 5.1</i> and routes it to the real speakers. AAC 5.1 is the royalty-free fallback check.</div>
   </div>
 </div>
@@ -241,7 +247,7 @@
 </script>
 <script>
 (function(){
-  var map=[['a_eac3','st_eac3'],['a_ac3','st_ac3'],['a_aac','st_aac']];
+  var map=[['a_eac3','st_eac3'],['a_ac3','st_ac3'],['a_aac','st_aac'],['a_aac71','st_aac71']];
   function set(id,txt,cls){ var e=document.getElementById(id); if(!e)return; e.textContent=txt; e.className='sst'+(cls?(' '+cls):''); }
   for(var i=0;i<map.length;i++){
     (function(a,s){

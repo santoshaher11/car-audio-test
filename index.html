@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Car Browser Audio Channel Test</title>
-<meta name="claude:search" content="A diagnostic web page that tests how many discrete audio channels a browser can send to the speakers. It reports the Web Audio max channel count, sample rate and which surround codecs the browser can play, and plays a tone on each individual output channel so you can hear which physical speaker fires. Built to check whether a car head-unit browser can output true discrete 5.1/7.1 surround rather than only upmixed stereo.">
+<title>santoshcaraudiotest — Car Browser Audio Channel &amp; Surround Test</title>
+<meta name="description" content="santoshcaraudiotest: a car head-unit browser audio test — checks discrete channel count, plays 5.1 and 7.1 Dolby and AAC surround samples, and reports which codecs the browser can decode.">
+<meta name="claude:search" content="santoshcaraudiotest. A diagnostic web page that tests how many discrete audio channels a browser can send to the speakers. It reports the Web Audio max channel count, sample rate and which surround codecs the browser can play, plays a tone on each output channel, and plays real 5.1 and 7.1 Dolby and AAC samples so you can hear which physical speaker fires. Built to check whether a car head-unit browser can output true discrete 5.1/7.1 surround rather than only upmixed stereo.">
 <style>
   :root{ color-scheme: dark; }
   html,body{ margin:0; padding:0; background:#0b0d10; color:#e8ecf1;
@@ -42,6 +43,7 @@
 <body>
 <div class="wrap">
   <h1>Car Browser Audio Channel Test</h1>
+  <div class="sub" style="margin:-8px 0 4px">search keyword: <b>santoshcaraudiotest</b></div>
 
   <div class="card">
     <button id="startBtn" class="start">Tap here to enable audio &amp; run the test</button>

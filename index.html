@@ -81,10 +81,12 @@
     if (standalone){ btn.textContent='✓ Running from the home-screen icon'; say('Installed. You can launch this test straight from the car menu.'); return; }
     var deferred=null;
     var info='service worker: '+('serviceWorker' in navigator?'yes':'NO')+' · install API: '+('BeforeInstallPromptEvent' in window || 'onbeforeinstallprompt' in window ?'yes':'NO');
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(e){ say('Service worker failed: '+e+'<br>'+info); });
+    var sw='not supported';
+    if ('serviceWorker' in navigator) { sw='registering'; navigator.serviceWorker.register('sw.js').then(function(){ sw='ok'; }).catch(function(e){ sw='FAILED ('+e.message+')'; }); }
+    function full(){ return info+' · worker: '+sw; }
     window.addEventListener('beforeinstallprompt', function(e){
       e.preventDefault(); deferred=e; btn.disabled=false; btn.style.background='#16a34a';
-      say('This browser can install it. Tap the green button, then confirm “Install / Add”.<br><small>'+info+'</small>');
+      say('This browser can install it. Tap the green button, then confirm “Install / Add”.<br><small>'+full()+'</small>');
     });
     window.addEventListener('appinstalled', function(){ btn.textContent='✓ Added'; btn.disabled=true; say('Added. Look for “Audio Test” in the car’s app menu / home screen.'); });
     btn.addEventListener('click', function(){
@@ -93,7 +95,7 @@
       deferred.userChoice.then(function(c){ say(c.outcome==='accepted' ? 'Accepted — check the car’s app menu for “Audio Test”.' : 'Dismissed. Tap the button again to retry.'); deferred=null; btn.disabled=c.outcome!=='accepted'?true:btn.disabled; });
     });
     setTimeout(function(){
-      if(!deferred) say('This browser did not offer an install prompt (yet). Try the browser’s own ⋮ menu → “Add to Home screen” / “Install app” if it has one.<br><small>'+info+'</small>');
+      if(!deferred) say('This browser did not offer an install prompt (yet). Try the browser’s own ⋮ menu → “Add to Home screen” / “Install app” if it has one.<br><small>'+full()+'</small>');
     }, 4000);
   })();
   </script>

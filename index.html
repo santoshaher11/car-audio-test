@@ -42,6 +42,26 @@
 </head>
 <body>
 <div class="wrap">
+  <div id="fullBanner" style="display:none;margin:0 0 14px;padding:12px;border-radius:12px;background:#1d4ed8;text-align:center">
+    <a id="fullLink" href="https://santoshaher11.github.io/car-audio-test/" target="_top"
+       style="display:block;color:#fff;font-size:20px;font-weight:700;text-decoration:none;padding:8px">
+      ⛶ Open full page (replace this editor)
+    </a>
+    <div style="color:#c7d2fe;font-size:12px">If nothing happens, keep using the test below — it works here too.</div>
+  </div>
+  <script>
+    (function () {
+      var FULL = 'https://santoshaher11.github.io/car-audio-test/';
+      var embedded = location.hostname !== 'santoshaher11.github.io';
+      try { embedded = embedded || window.top !== window.self; } catch (e) { embedded = true; }
+      if (!embedded) return;
+      document.getElementById('fullBanner').style.display = 'block';
+      document.getElementById('fullLink').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        try { window.top.location.href = FULL; } catch (e) { location.href = FULL; }
+      });
+    })();
+  </script>
   <h1>Car Browser Audio Channel Test</h1>
   <div class="sub" style="margin:-8px 0 4px">search keyword: <b>santoshcaraudiotest</b></div>
 

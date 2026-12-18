@@ -36,6 +36,7 @@
   .samphd{ font-size:18px; font-weight:700; margin-bottom:8px; }
   .tag{ font-size:13px; font-weight:600; color:#9fb3c8; background:#1d2733; padding:3px 8px; border-radius:999px; margin-left:6px; }
   .samp audio{ width:100%; margin:4px 0 6px; }
+  .wa{ font-size:16px; padding:10px 14px; margin:2px 0 6px; border-radius:10px; border:1px solid #3b82f6; background:#1e293b; color:#fff; }
   .sst{ font-size:15px; font-weight:700; min-height:20px; color:#9fb3c8; }
   .sst.ok{ color:#54d98c; } .sst.err{ color:#ff6b6b; }
 </style>
@@ -112,26 +113,37 @@
     <div class="note" style="margin-top:0">Each clip plays a tone on <b>one channel at a time</b>, in this order: <b>Front Left → Front Right → Centre → Subwoofer (LFE) → Rear Left → Rear Right</b>. If the browser decodes it, you’ll hear the sound travel around the cabin — note any channel that does <i>not</i> come from its own speaker. If a Dolby clip is silent or shows an error, this browser can’t decode that format.</div>
 
     <div class="samp">
+      <div class="samphd">Stereo reference · AAC 2.0 <span class="tag">should ALWAYS be audible</span></div>
+      <audio id="a_st" controls preload="none" src="sample_stereo.m4a"></audio>
+      <button class="wa" data-src="sample_stereo.m4a" data-st="wa_a_st">▶ Play via Web Audio</button> <span class="sst" id="wa_a_st"></span>
+      <div class="sst" id="st_st">Tap play ▶ — 440 Hz on LEFT, then 660 Hz on RIGHT, repeating</div>
+    </div>
+
+    <div class="samp">
       <div class="samphd">Dolby Digital Plus · E-AC-3 5.1 <span class="tag">core of DD+ Atmos</span></div>
       <audio id="a_eac3" controls preload="none" src="sample_eac3_51.mp4"></audio>
+      <button class="wa" data-src="sample_eac3_51.mp4" data-st="wa_a_eac3">▶ Play via Web Audio</button> <span class="sst" id="wa_a_eac3"></span>
       <div class="sst" id="st_eac3">Tap play ▶</div>
     </div>
 
     <div class="samp">
       <div class="samphd">Dolby Digital · AC-3 5.1 <span class="tag">classic Dolby surround</span></div>
       <audio id="a_ac3" controls preload="none" src="sample_ac3_51.mp4"></audio>
+      <button class="wa" data-src="sample_ac3_51.mp4" data-st="wa_a_ac3">▶ Play via Web Audio</button> <span class="sst" id="wa_a_ac3"></span>
       <div class="sst" id="st_ac3">Tap play ▶</div>
     </div>
 
     <div class="samp">
       <div class="samphd">AAC 5.1 <span class="tag">royalty-free multichannel</span></div>
       <audio id="a_aac" controls preload="none" src="sample_aac_51.m4a"></audio>
+      <button class="wa" data-src="sample_aac_51.m4a" data-st="wa_a_aac">▶ Play via Web Audio</button> <span class="sst" id="wa_a_aac"></span>
       <div class="sst" id="st_aac">Tap play ▶</div>
     </div>
 
     <div class="samp">
       <div class="samphd">AAC 7.1 <span class="tag">8-channel · Atmos bed layout</span></div>
       <audio id="a_aac71" controls preload="none" src="sample_aac_71.m4a"></audio>
+      <button class="wa" data-src="sample_aac_71.m4a" data-st="wa_a_aac71">▶ Play via Web Audio</button> <span class="sst" id="wa_a_aac71"></span>
       <div class="sst" id="st_aac71">Tap play ▶ — adds side-surround L/R (8 channels)</div>
     </div>
 
@@ -269,7 +281,7 @@
 </script>
 <script>
 (function(){
-  var map=[['a_eac3','st_eac3'],['a_ac3','st_ac3'],['a_aac','st_aac'],['a_aac71','st_aac71']];
+  var map=[['a_st','st_st'],['a_eac3','st_eac3'],['a_ac3','st_ac3'],['a_aac','st_aac'],['a_aac71','st_aac71']];
   function set(id,txt,cls){ var e=document.getElementById(id); if(!e)return; e.textContent=txt; e.className='sst'+(cls?(' '+cls):''); }
   for(var i=0;i<map.length;i++){
     (function(a,s){
@@ -280,6 +292,50 @@
       el.addEventListener('stalled',function(){ set(s,'… loading',''); });
     })(map[i][0],map[i][1]);
   }
+})();
+</script>
+<script>
+(function(){
+  // live progress so we can tell "playing but silent" from "not playing"
+  ['a_st','a_eac3','a_ac3','a_aac','a_aac71'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    var st=document.getElementById(id.replace('a_','st_'));
+    el.addEventListener('timeupdate',function(){
+      if(!st || el.paused) return;
+      st.textContent='▶ Playing '+el.currentTime.toFixed(1)+' s / '+(el.duration||0).toFixed(1)+' s — if you hear nothing, try “Play via Web Audio”';
+      st.className='sst ok';
+    });
+    el.addEventListener('error',function(){
+      var c=el.error?el.error.code:'?'; if(st){ st.textContent='✗ Cannot decode (error '+c+(el.error&&el.error.message?': '+el.error.message:'')+')'; st.className='sst err'; }
+    });
+  });
+  // Web Audio path: same output route as the Section 2 tones
+  var ctx=null, cur=null;
+  function getCtx(){
+    if(!ctx){
+      var AC=window.AudioContext||window.webkitAudioContext; ctx=new AC();
+      try{ var mx=ctx.destination.maxChannelCount||2; ctx.destination.channelCount=mx; }catch(e){}
+    }
+    if(ctx.state==='suspended') ctx.resume();
+    return ctx;
+  }
+  document.querySelectorAll('button.wa').forEach(function(b){
+    b.addEventListener('click',function(){
+      var st=document.getElementById(b.dataset.st);
+      function say(t,c){ st.textContent=t; st.className='sst'+(c?' '+c:''); }
+      var c=getCtx();
+      if(cur){ try{cur.stop();}catch(e){} cur=null; }
+      say('… downloading & decoding');
+      fetch(b.dataset.src).then(function(r){ return r.arrayBuffer(); })
+        .then(function(buf){ return new Promise(function(res,rej){ var p=c.decodeAudioData(buf,res,rej); if(p&&p.then) p.then(res,rej); }); })
+        .then(function(ab){
+          var s=c.createBufferSource(); s.buffer=ab; s.connect(c.destination); s.start(); cur=s;
+          say('▶ Web Audio: decoded '+ab.numberOfChannels+' ch @ '+ab.sampleRate+' Hz → output '+c.destination.channelCount+' ch ('+ab.duration.toFixed(1)+' s)','ok');
+          s.onended=function(){ say('✓ Finished (decoded '+ab.numberOfChannels+' ch, output '+c.destination.channelCount+' ch)','ok'); };
+        })
+        .catch(function(e){ say('✗ Web Audio could not decode this file'+(e&&e.message?': '+e.message:''),'err'); });
+    });
+  });
 })();
 </script>
 </body>

@@ -1,0 +1,14 @@
+{
+  "name": "Car Audio Test",
+  "short_name": "Audio Test",
+  "description": "Car browser audio channel & surround test",
+  "start_url": "/car-audio-test/?source=homescreen",
+  "scope": "/car-audio-test/",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

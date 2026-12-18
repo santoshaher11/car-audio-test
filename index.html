@@ -40,6 +40,10 @@
   .sst{ font-size:15px; font-weight:700; min-height:20px; color:#9fb3c8; }
   .sst.ok{ color:#54d98c; } .sst.err{ color:#ff6b6b; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <div class="wrap">
@@ -62,6 +66,36 @@
         try { window.top.location.href = FULL; } catch (e) { location.href = FULL; }
       });
     })();
+  </script>
+  <div id="installCard" style="display:none;margin:0 0 14px;padding:12px;border-radius:12px;background:#0f2a1d;border:1px solid #22c55e">
+    <button id="installBtn" disabled style="width:100%;font-size:20px;font-weight:700;padding:12px;border-radius:10px;border:0;background:#334155;color:#fff">⌂ Add to car home screen</button>
+    <div id="installSt" style="color:#bbf7d0;font-size:13px;margin-top:8px">Checking whether this browser can install the page…</div>
+  </div>
+  <script>
+  (function(){
+    var card=document.getElementById('installCard'), btn=document.getElementById('installBtn'), st=document.getElementById('installSt');
+    if (location.hostname!=='santoshaher11.github.io') return;            // only on the real site, not inside an editor
+    card.style.display='block';
+    function say(t){ st.innerHTML=t; }
+    var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    if (standalone){ btn.textContent='✓ Running from the home-screen icon'; say('Installed. You can launch this test straight from the car menu.'); return; }
+    var deferred=null;
+    var info='service worker: '+('serviceWorker' in navigator?'yes':'NO')+' · install API: '+('BeforeInstallPromptEvent' in window || 'onbeforeinstallprompt' in window ?'yes':'NO');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(e){ say('Service worker failed: '+e+'<br>'+info); });
+    window.addEventListener('beforeinstallprompt', function(e){
+      e.preventDefault(); deferred=e; btn.disabled=false; btn.style.background='#16a34a';
+      say('This browser can install it. Tap the green button, then confirm “Install / Add”.<br><small>'+info+'</small>');
+    });
+    window.addEventListener('appinstalled', function(){ btn.textContent='✓ Added'; btn.disabled=true; say('Added. Look for “Audio Test” in the car’s app menu / home screen.'); });
+    btn.addEventListener('click', function(){
+      if(!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function(c){ say(c.outcome==='accepted' ? 'Accepted — check the car’s app menu for “Audio Test”.' : 'Dismissed. Tap the button again to retry.'); deferred=null; btn.disabled=c.outcome!=='accepted'?true:btn.disabled; });
+    });
+    setTimeout(function(){
+      if(!deferred) say('This browser did not offer an install prompt (yet). Try the browser’s own ⋮ menu → “Add to Home screen” / “Install app” if it has one.<br><small>'+info+'</small>');
+    }, 4000);
+  })();
   </script>
   <h1>Car Browser Audio Channel Test</h1>
   <div class="sub" style="margin:-8px 0 4px">search keyword: <b>santoshcaraudiotest</b></div>

@@ -121,6 +121,20 @@
     <div id="copySt" class="note"></div>
   </div>
 
+  <h2>★ One-tap Dolby surround test</h2>
+  <div class="card">
+    <div class="note" style="margin-top:0">Tap, then <b>listen to the whole cabin</b>. Sound from <b>all speakers / moving around</b> = real surround. <b>Only the front pair</b> = stereo (downmix). Do it with the engine on.</div>
+    <div class="row">
+      <button id="bPlayEac3" class="start" style="background:#15502f;border-color:#22c55e">▶ Play Dolby DD+ 5.1 (E-AC-3)</button>
+    </div>
+    <div class="row">
+      <button id="bPlayAc3" class="ghost">▶ Dolby DD 5.1 (AC-3)</button>
+      <button id="bPlayAac" class="ghost">▶ AAC 5.1</button>
+      <button id="bStopAll" class="ghost">■ Stop</button>
+    </div>
+    <div id="bigSt" class="sst" style="font-size:20px;min-height:28px;margin-top:10px">Tap a button and listen.</div>
+  </div>
+
   <h2>2. Play each channel — hear which speaker fires</h2>
   <div class="card">
     <div id="now">Not playing</div>
@@ -402,6 +416,31 @@
         .catch(function(e){ say('✗ Web Audio could not decode this file'+(e&&e.message?': '+e.message:''),'err'); });
     });
   });
+})();
+</script>
+<script>
+(function(){
+  // One-tap Dolby surround test: play a real 5.1 sample element and show clear status.
+  var map={bPlayEac3:'a_eac3', bPlayAc3:'a_ac3', bPlayAac:'a_aac'};
+  var all=['a_eac3','a_ac3','a_aac','a_aac71','a_st'];
+  var big=document.getElementById('bigSt');
+  function say(t,c){ if(big){ big.textContent=t; big.className='sst'+(c?' '+c:''); } }
+  function stopAll(){ all.forEach(function(x){ var e=document.getElementById(x); if(e){ try{e.pause();}catch(_){} } }); }
+  Object.keys(map).forEach(function(bid){
+    var btn=document.getElementById(bid); if(!btn) return;
+    btn.addEventListener('click', function(){
+      var el=document.getElementById(map[bid]); if(!el){ say('sample missing','err'); return; }
+      stopAll();
+      say('… loading / decoding','');
+      el.onplaying=function(){ say('▶ PLAYING — listen: ALL speakers = surround, FRONT only = stereo','ok'); };
+      el.onended=function(){ say('✓ Finished. Did it fill the whole cabin, or just the front?','ok'); };
+      el.onerror=function(){ say('✗ This browser cannot decode this format (error '+(el.error?el.error.code:'?')+')','err'); };
+      try{ el.currentTime=0; }catch(_){}
+      var p=el.play();
+      if(p&&p.catch) p.catch(function(e){ say('✗ Could not start — tap again ('+((e&&e.message)||'')+')','err'); });
+    });
+  });
+  var s=document.getElementById('bStopAll'); if(s) s.addEventListener('click', function(){ stopAll(); say('Stopped.',''); });
 })();
 </script>
 </body>

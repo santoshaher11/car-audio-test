@@ -132,6 +132,11 @@
       <button id="bPlayAac" class="ghost">▶ AAC 5.1</button>
       <button id="bStopAll" class="ghost">■ Stop</button>
     </div>
+    <div class="note" style="margin-top:14px"><b>If the 5.1 clips were silent, tap these two first</b> to find out why:</div>
+    <div class="row">
+      <button id="bBeep" class="ghost" style="font-size:18px">🔔 Beep (Web Audio)</button>
+      <button id="bPlayStereo" class="ghost" style="font-size:18px">▶ Plain stereo file</button>
+    </div>
     <div id="bigSt" class="sst" style="font-size:20px;min-height:28px;margin-top:10px">Tap a button and listen.</div>
   </div>
 
@@ -441,6 +446,30 @@
     });
   });
   var s=document.getElementById('bStopAll'); if(s) s.addEventListener('click', function(){ stopAll(); say('Stopped.',''); });
+
+  // Diagnostic: Web Audio beep (bypasses media element)
+  var bp=document.getElementById('bBeep');
+  if(bp) bp.addEventListener('click', function(){
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext; var c=new AC();
+      if(c.resume) c.resume();
+      var o=c.createOscillator(), g=c.createGain();
+      o.type='sine'; o.frequency.value=440; g.gain.value=0.35;
+      o.connect(g); g.connect(c.destination); o.start();
+      say('🔔 Beep playing (Web Audio, 440 Hz) — do you hear it?','ok');
+      setTimeout(function(){ try{o.stop();o.disconnect();g.disconnect();}catch(_){} }, 1500);
+    }catch(e){ say('Beep failed: '+((e&&e.message)||e),'err'); }
+  });
+  // Diagnostic: plain stereo media element
+  var ps=document.getElementById('bPlayStereo');
+  if(ps) ps.addEventListener('click', function(){
+    var el=document.getElementById('a_st'); if(!el){ say('stereo sample missing','err'); return; }
+    stopAll();
+    el.onplaying=function(){ say('▶ Stereo file PLAYING — do you hear it? (440 Hz left, 660 Hz right)','ok'); };
+    el.onerror=function(){ say('✗ stereo file error '+(el.error?el.error.code:'?'),'err'); };
+    try{ el.currentTime=0; }catch(_){}
+    var p=el.play(); if(p&&p.catch) p.catch(function(e){ say('✗ stereo could not start ('+((e&&e.message)||'')+')','err'); });
+  });
 })();
 </script>
 </body>

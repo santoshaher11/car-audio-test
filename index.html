@@ -47,6 +47,41 @@
 </head>
 <body>
 <div class="wrap">
+  <!-- ===== Head-unit tools (inline: car browser can only load index.html) ===== -->
+  <div style="margin:0 0 16px;padding:14px;border-radius:14px;background:#10151c;border:1px solid #f90">
+    <div style="font-size:20px;font-weight:800;color:#fb0;margin-bottom:2px">🛠 Head-unit tools</div>
+    <div id="toolsUa" style="font-size:12px;color:#7c8aa0;word-break:break-all;margin-bottom:8px">—</div>
+
+    <div style="font-size:13px;color:#9fb3c8;font-weight:700;margin:10px 0 4px">1 · Enable wireless ADB (best path)</div>
+    <div style="font-size:12px;color:#7c8aa0;margin-bottom:6px">Open Developer options → turn on <b>Wireless debugging</b> → read me the IP:port + pairing code. No dev options? Open About device, tap <b>Build number</b> ×7 first.</div>
+    <a class="tl" href="intent:#Intent;action=android.settings.APPLICATION_DEVELOPMENT_SETTINGS;end">⚙ Developer options</a>
+    <a class="tl" href="intent:#Intent;action=android.settings.DEVICE_INFO_SETTINGS;end">ℹ About device (Build no. ×7)</a>
+    <a class="tl" href="intent:#Intent;action=android.settings.SETTINGS;end">⚙ Settings (main)</a>
+
+    <div style="font-size:13px;color:#9fb3c8;font-weight:700;margin:14px 0 4px">2 · Allow sideloading &amp; install</div>
+    <a class="tl" href="intent:#Intent;action=android.settings.MANAGE_UNKNOWN_APP_SOURCES;end">🔓 Allow unknown apps</a>
+    <a class="tl grn" href="vlc.apk" download="VLC.apk" type="application/vnd.android.package-archive">⬇ Download VLC (46 MB)</a>
+    <a class="tl" href="intent:#Intent;action=android.intent.action.VIEW_DOWNLOADS;end">📂 Open Downloads (tap the APK)</a>
+    <a class="tl" id="tlInstall" href="intent://santoshaher11.github.io/car-audio-test/vlc.apk#Intent;scheme=https;action=android.intent.action.VIEW;type=application/vnd.android.package-archive;end">⚡ Install VLC via intent</a>
+
+    <div style="font-size:13px;color:#9fb3c8;font-weight:700;margin:14px 0 4px">3 · Other hidden screens</div>
+    <a class="tl" href="intent:#Intent;action=android.settings.MANAGE_APPLICATIONS_SETTINGS;end">📱 All apps</a>
+    <a class="tl" href="intent:#Intent;action=android.settings.WIFI_SETTINGS;end">📶 Wi-Fi settings</a>
+    <a class="tl org" href="http://10.74.32.20:8777/">🖥 Open laptop server 10.74.32.20:8777</a>
+
+    <div style="font-size:12px;color:#7c8aa0;margin-top:10px">If a button does nothing, that screen is locked on this unit — tell me which open and which stay dead.</div>
+  </div>
+  <style>
+    a.tl{ display:block; box-sizing:border-box; width:100%; text-align:center; text-decoration:none;
+      font-size:18px; font-weight:700; color:#fff; border:1px solid #39f; background:#153a52;
+      border-radius:12px; padding:15px 12px; margin:8px 0; -webkit-tap-highlight-color:transparent; }
+    a.tl:active{ filter:brightness(1.4); }
+    a.tl.grn{ background:#15502a; border-color:#2d7; }
+    a.tl.org{ background:#4a2a12; border-color:#f90; }
+  </style>
+  <script>
+    (function(){ var u=document.getElementById('toolsUa'); if(u) u.textContent=navigator.userAgent+' · '+screen.width+'×'+screen.height; })();
+  </script>
   <div id="fullBanner" style="display:none;margin:0 0 14px;padding:12px;border-radius:12px;background:#1d4ed8;text-align:center">
     <a id="fullLink" href="https://santoshaher11.github.io/car-audio-test/" target="_top"
        style="display:block;color:#fff;font-size:20px;font-weight:700;text-decoration:none;padding:8px">

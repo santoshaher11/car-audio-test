@@ -114,6 +114,13 @@
     <div id="maxVerdict" class="note"></div>
   </div>
 
+  <h2>★ Result summary — read this out / copy</h2>
+  <div class="card">
+    <div id="summary" class="sub" style="font-size:18px;line-height:1.5;word-break:break-word;font-weight:700;color:#e8ecf1">Run the test above first (tap the big button).</div>
+    <div class="row"><button id="copyBtn" class="ghost" disabled>⧉ Copy result</button></div>
+    <div id="copySt" class="note"></div>
+  </div>
+
   <h2>2. Play each channel — hear which speaker fires</h2>
   <div class="card">
     <div id="now">Not playing</div>
@@ -300,6 +307,29 @@
 
     buildChannelButtons();
     probeCodecs();
+
+    // ---- one-line copyable result summary ----
+    (function(){
+      var v=document.createElement('video');
+      function cp(t){ try{ return v.canPlayType(t)||'no'; }catch(e){ return 'err'; } }
+      var ac3=cp('audio/mp4; codecs="ac-3"'), eac3=cp('audio/mp4; codecs="ec-3"'), ac4=cp('audio/mp4; codecs="ac-4"');
+      var gotCh=2; try{ gotCh=ctx.destination.channelCount; }catch(e){}
+      var s='maxChannelCount='+maxCh+' (set='+gotCh+') | sampleRate='+(ctx.sampleRate||'?')
+            +' | Dolby AC-3='+ac3+' E-AC-3='+eac3+' AC-4='+ac4
+            +' | '+(navigator.userAgent||'?');
+      var el=$('summary'); el.textContent=s;
+      var btn=$('copyBtn'); btn.disabled=false;
+      btn.onclick=function(){
+        function done(ok){ $('copySt').textContent = ok?'Copied — paste it back to report the result.':'Copy unavailable — screenshot or read it out instead.'; }
+        try{
+          if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(s).then(function(){done(true);},function(){done(false);}); return; }
+          throw 0;
+        }catch(e){
+          try{ var r=document.createRange(); r.selectNode(el); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); done(true);}catch(e2){done(false);}
+        }
+      };
+    })();
+
     startBtn.textContent='✓ Running — scroll down';
   }
 
